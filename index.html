@@ -40,12 +40,12 @@
 <div class="wrap">
   <div class="brand">EARLGRID</div>
   <div id="loading"><p>Loading...</p></div>
-  <div id="denied" class="hide"><h1>Hmm, this link isn’t quite right</h1><p>Please open this page from the link in the survey. We promise it’s worth it.</p></div>
+  <div id="denied" class="hide"><h1>Hmm, this link isn’t quite right</h1><p>Please open this page from the link in the survey.</p></div>
   <div id="main" class="hide">
     <h1>Read the names out loud</h1>
-    <p>Read each name the way you’d <b>naturally</b> say it, as if you just spotted it on a billboard. Fact: there is no wrong pronunciation. We checked.</p>
-    <p>Tap <b>Record</b>, say the name once, tap <b>Stop</b>. Listen back and redo it as many times as you like. We’re not counting.</p>
-    <div class="note">Your browser will ask for microphone access the first time. Say yes. It’s just us. Recordings are stored privately for the EarlGrid team and used only for this review.</div>
+    <p>Read each name the way you’d <b>naturally</b> say it, as if you just spotted it on a billboard. There’s no wrong pronunciation.</p>
+    <p>Tap <b>Record</b>, say the name once, then tap <b>Stop</b>. You can listen back and record again as many times as you like.</p>
+    <div class="note">Your browser will ask for microphone access the first time. Please allow it. Your recordings are kept private for the EarlGrid team and used only for this review.</div>
     <div id="list"></div>
     <div class="submit">
       <button id="send" class="primary" disabled>Send recordings</button>
@@ -117,8 +117,8 @@
     player.pause();
     try { await freshStream(); }
     catch (e) {
-      if (e && e.message === 'unsupported') setMsg('This browser doesn’t do recording. Try Chrome, Safari or Edge, or choose the typing option in the survey. No hard feelings.', true);
-      else setMsg('Your microphone is playing hard to get. Please allow microphone access in your browser settings and try again.', true);
+      if (e && e.message === 'unsupported') setMsg('This browser doesn’t do recording. Try Chrome, Safari or Edge, or choose the typing option in the survey.', true);
+      else setMsg('We couldn’t reach your microphone. Please allow microphone access in your browser settings and try again.', true);
       return;
     }
     var chunks = [];
