@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>EarlGrid | Read three names out loud</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --text:#646464; --ink:#111; --line:#e2e2e2; --soft:#f4f4f4; --ok:#2f7d4f; --err:#b3261e; --rec:#c62828; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:#fff; color:var(--text); font-family:'IBM Plex Sans KR', system-ui, -apple-system, sans-serif; font-size:16px; line-height:1.6; }
+  .wrap { max-width:640px; margin:0 auto; padding:28px 20px 120px; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; }
+  .top img { height:30px; }
+  .steps { font-size:13px; color:#8a8a8a; letter-spacing:.02em; }
+  h1 { font-family:'Space Grotesk','IBM Plex Sans KR',sans-serif; color:#4a4a4a; font-size:30px; line-height:1.2; margin:0 0 12px; font-weight:700; }
+  p { margin:0 0 10px; }
+  .lead { font-size:17px; color:#555; }
+  .note { background:var(--soft); border-radius:12px; padding:14px 16px; font-size:14.5px; margin:18px 0 22px; }
+  .who { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0 24px; }
+  .who .lab { font-weight:600; color:#555; margin-right:4px; }
+  .pill { border:1.5px solid #bdbdbd; background:#fff; color:#555; border-radius:999px; padding:8px 18px; font:inherit; font-weight:600; cursor:pointer; min-height:42px; }
+  .pill.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .card { border:1.5px solid var(--line); border-radius:16px; padding:18px 18px 16px; margin:0 0 14px; transition:border-color .2s, box-shadow .2s; }
+  .card.cur { border-color:#9a9a9a; box-shadow:0 4px 18px rgba(0,0,0,.06); }
+  .card.done { border-color:#cfe3d6; }
+  .chead { display:flex; justify-content:space-between; align-items:baseline; }
+  .cnum { font-size:13px; color:#8a8a8a; font-family:'Space Grotesk',sans-serif; letter-spacing:.06em; }
+  .badge { font-size:13px; font-weight:600; color:var(--ok); }
+  .nm { font-family:'Space Grotesk','IBM Plex Sans KR',sans-serif; font-size:40px; font-weight:700; color:#3f3f3f; line-height:1.15; margin:4px 0 10px; letter-spacing:-.01em; }
+  .say { font-size:15px; color:#666; margin:0 0 4px; }
+  .say b { color:#444; }
+  .sent { font-size:18px; color:#444; margin:0 0 14px; font-weight:500; }
+  .ctrls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  button.btn { font-family:inherit; font-size:15px; font-weight:600; border-radius:999px; padding:10px 20px; border:1.5px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; min-height:44px; }
+  button.btn.primary { background:var(--ink); color:#fff; }
+  button.btn.recording { background:var(--rec); border-color:var(--rec); color:#fff; }
+  button.btn:disabled { opacity:.35; cursor:not-allowed; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:currentColor; margin-right:8px; vertical-align:0; }
+  .recording .dot { animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  .meter { flex:1 1 120px; height:8px; background:#eee; border-radius:99px; overflow:hidden; min-width:100px; display:none; }
+  .meter i { display:block; height:100%; width:0; background:var(--rec); transition:width .08s; }
+  .time { font-family:'Space Grotesk',monospace; font-size:14px; color:#777; min-width:72px; }
+  .send { position:static; background:linear-gradient(rgba(255,255,255,0), #fff 30%); padding:26px 0 14px; margin-top:8px; }
+  .send.ready { position:sticky; bottom:0; }
+  .send .btn { width:100%; font-size:17px; min-height:54px; }
+  .msg { margin-top:10px; font-size:14.5px; text-align:center; }
+  .msg.err { color:var(--err); }
+  .hide { display:none !important; }
+  .code { font-family:'Space Grotesk',monospace; font-size:40px; font-weight:700; color:var(--ink); letter-spacing:.06em; background:var(--soft); border-radius:14px; padding:16px 24px; display:inline-block; margin:10px 0 16px; }
+  .big-ok { font-size:46px; line-height:1; margin-bottom:10px; }
+  ol.next { padding-left:20px; margin:6px 0 18px; } ol.next li { margin:4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img alt="EarlGrid" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNjgiIGhlaWdodD0iMTEyIiBmaWxsPSJub25lIj48cGF0aCBmaWxsPSIjNjQ2NDY0IiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yNTAuMzE1IDU1LjU3N2MzLjQxNiAwIDYuMjQ0LjM2NyA4LjQzNiAxLjE0NCAyLjIyMS43NjQgNC4wMDIgMS44MzQgNS4yNjggMy4yNSAxLjI0MiAxLjMyNSAyLjA3MyAyLjkzNCAyLjUwMyA0LjhxLjYyIDIuNjAyLjYxOSA1LjU3M1Y5Ni41OXEwIDIuOTU0LS42MTQgNS41NDNsLjAwMS4wMDFjLS4zNjUgMS44MjgtMS4xNzYgMy40Mi0yLjQyOSA0Ljc0OS0xLjI2NSAxLjM0MS0zLjAzOSAyLjM3MS01LjI0OCAzLjEzMmwtLjAxNC4wMDUtLjAxNC4wMDNjLTIuMjQzLjcwMi01LjA5MSAxLjAzNy04LjUwOCAxLjAzN0gyMjUuMzhWNTUuNTc3em04LjIwOSA1My40OTJhMTYgMTYgMCAwIDEtLjQwMi4xMnptLTMwLjE1NS0xaDIxLjk0NmMzLjExNiAwIDUuNTQzLS4yOTQgNy4zMi0uODQ2IDEuODctLjYyNyAzLjIyMi0xLjQxNSA0LjEzLTIuMzJhNy4yIDcuMiAwIDAgMCAxLjgxNi0zLjQ3NGwuMDA0LS4wMTUuMDAzLS4wMTZxLjU2My0yLjI0Ni41NjQtNC44MDhWNzAuMzQ0cS0uMDAyLTIuNTYyLS41NjQtNC44MDljLS4zNTctMS40MjktMS4wMDQtMi42MjgtMS45MzUtMy42MTgtLjkwOC0uOTY3LTIuMjYzLTEuNzg1LTQuMTM3LTIuNDFsLS4wMS0uMDA0Yy0xLjc2Ny0uNjEtNC4xNS0uOTM2LTcuMTkxLS45MzZoLTIxLjk0NnoiIGNsaXAtcnVsZT0iZXZlbm9kZCIvPjxwYXRoIGZpbGw9IiM2NDY0NjQiIGQ9Ik00OC45OTMgNjguOTNxMS40NTYuOTM1IDIuOTggMS43NjN2MjYuNTljMCA0LjE0MiAxLjA4MiA2LjgxMyAyLjk4NCA4LjMyNy45ODIuNzU1IDIuNTA3IDEuMzggNC42NjggMS44MSAyLjE1Ni40MjkgNC44NzIuNjQ5IDguMTYzLjY0OUg4Ny42OHYtMjEuNzVoLTkuOTA4di0zaDIyLjc2NXYzaC05Ljg2OHYyNC43NDFoLTIyLjg4Yy0zLjY2MiAwLTYuNzAyLS4yMzMtOS4xLS43MTMtMi4zOTUtLjQ4LTQuMzY1LTEuMjUtNS44NDMtMi4zNmwtLjAxMy0uMDA5LS4wMTItLjAxYTkuMzcgOS4zNyAwIDAgMS0zLjA5My00LjQyNmwtLjAxNC0uMDQ3Yy0uNDkzLTEuNzYzLS43My0zLjg0LS43My02LjIxMlY2OS41NTJxLjAwMS0uMzE0LjAxLS42MjFtMTQ0LjQyMyAzOS4xNzFoOS44NHYyLjk1OGgtMjEuNzgydi0yLjk1OGg4Ljk0VjYxLjY0aDMuMDAyeiIvPjxwYXRoIGZpbGw9IiM2NDY0NjQiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTTE3Ny4yMDcgNTIuNDkyaDMyLjQydi04LjUwN2gyLjk4OXYxMS40OTdoLTM4LjM5OFYwaDIuOTg5eiIgY2xpcC1ydWxlPSJldmVub2RkIi8+PHBhdGggZmlsbD0iIzY0NjQ2NCIgZD0iTTEzNS41NDUgMGM0LjAwNiAwIDcuMTYzIDEuMTQ2IDkuMjU5IDMuNjEgMi4wMjkgMi4zMjMgMy4wMTYgNS4yNDMgMy4wMTYgOC42ODF2Ni44MzRjMCAzLjExNC0uNDA0IDUuNzYtMS4yNTggNy44OThsLS4wMDQuMDFhNy4yIDcuMiAwIDAgMS0yLjAwMSAyLjc1N2MuNzc4LjEyOCAxLjQzMS4zMyAyLjAyMi42MTcgMS4xMTMuNTQxIDEuOTMgMS4zNiAyLjg2NyAyLjIzNy41ODEuNTIzIDEuMjAzIDEuMzEgMS43ODkgMi4xNGE0NSA0NSAwIDAgMSAxLjcyMyAyLjY2NyA3NiA3NiAwIDAgMSAxLjgzIDMuMjJsLjAyNC4wNDcgOC41NTggMTQuNzY0aC0zLjMwMWwtNy45ODEtMTMuNzctLjAxMi0uMDIyLS4wMDItLjAwMi0uMDA3LS4wMTItLjAyNC0uMDQ1LS4xLS4xNzhhNzIgNzIgMCAwIDAtMS42MDctMi43MzcgNDMgNDMgMCAwIDAtMS41NTItMi4zNTRjLS41MzItLjc0MS0xLjAwNi0xLjMxNi0xLjM2NC0xLjYzNWwtLjAxNi0uMDEzYy0uOTU3LS44ODctMS40MDgtMS4zNjMtMi4wNzYtMS42OTQtLjYzMS0uMzEyLTEuNTMyLS41MTUtMy4zNTMtLjUxNWgtMS40MTN2LTMuNjcxYzEuMDg1LS40MzQgMS44NjEtMS4wMzMgMi4zNzMtMS43NjUgMS4yMjEtMS43NDcgMS44OTctNC4zMjIgMS44OTctNy44NDVWMTIuMjljMC0yLjgzOC0uNzk2LTUuMDYzLTIuMzE3LTYuNzYybC0uMDA2LS4wMDctLjAwNy0uMDA3Yy0xLjM5NC0xLjYxOS0zLjYzNy0yLjUyNS02Ljk1Ny0yLjUyNWgtMjAuNTYyVjI3Ljc0aC0yLjk4OVYwem0wIDU1LjU3N2M0LjAwNiAwIDcuMTYzIDEuMTQ2IDkuMjU5IDMuNjEgMi4wMjkgMi4zMjMgMy4wMTYgNS4yNDMgMy4wMTYgOC42ODF2Ni44MzRjMCAzLjExNC0uNDA0IDUuNzYtMS4yNTggNy44OThsLS4wMDQuMDFhNy4yIDcuMiAwIDAgMS0yLjAwMSAyLjc1N2MuNzc4LjEyOSAxLjQzMS4zMyAyLjAyMi42MTcgMS4xMTMuNTQxIDEuOTMgMS4zNiAyLjg2NyAyLjIzNy41ODEuNTIzIDEuMjAzIDEuMzEgMS43ODkgMi4xNC41OTYuODQ0IDEuMTk0IDEuNzkgMS43MjMgMi42NjdhNzYgNzYgMCAwIDEgMS44MyAzLjIyMWwuMDI0LjA0NiA4LjU1OCAxNC43NjVoLTMuMzAxbC03Ljk4MS0xMy43Ny0uMDEyLS4wMjItLjAwMi0uMDAzLS4wMDctLjAxMi0uMDI0LS4wNDUtLjEtLjE3OGMtLjA4Ni0uMTU0LS4yMTEtLjM3OS0uMzY4LS42NTJhNzIgNzIgMCAwIDAtMS4yMzktMi4wODUgNDMgNDMgMCAwIDAtMS41NTItMi4zNTRjLS41MzItLjc0MS0xLjAwNi0xLjMxNi0xLjM2NC0xLjYzNGwtLjAxNi0uMDE0Yy0uOTU3LS44ODctMS40MDgtMS4zNjMtMi4wNzYtMS42OTMtLjYzMS0uMzEyLTEuNTMyLS41MTYtMy4zNTMtLjUxNmgtMS40MTN2LTMuNjdjMS4wODUtLjQzNSAxLjg2MS0xLjAzNCAyLjM3My0xLjc2NiAxLjIyMS0xLjc0NyAxLjg5Ny00LjMyMiAxLjg5Ny03Ljg0NXYtNi45MzNjMC0yLjgzOC0uNzk2LTUuMDYzLTIuMzE3LTYuNzYybC0uMDA2LS4wMDYtLjAwNy0uMDA4Yy0xLjM5NC0xLjYxOS0zLjYzNy0yLjUyNS02Ljk1Ny0yLjUyNWgtMjAuNTYydjUyLjQ5M2gtMi45ODlWNTUuNTc3ek0zNC4xNDMgMHEtMS4wNTUgMS40NTUtMS45OTggMi45OUgyLjk4OXYyMi44NmgyMi4yMThhNDggNDggMCAwIDAtLjAyMyAyLjk5SDIuOTg5djIzLjY1MmgyOS4xNTZhNDcgNDcgMCAwIDAgMS45OTggMi45OUgwVjB6Ii8+PHBhdGggZmlsbD0iIzY0NjQ2NCIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNNzIuNjY0IDBjMi4xNTUgMCAzLjkyNC42MjYgNC45NjMgMi4xNDMuODkyIDEuMjE2IDEuNzAzIDIuNzIxIDIuNDM4IDQuNDk4bDYuMjEgMTQuNjcuMDEuMDIzLjAwOS4wMjRhMjQuMyAyNC4zIDAgMCAxIDEuMTI2IDQuMzFxLjQ2NiAyLjE3OC40NjUgNC43NjJWNTUuNWgtMi45VjM4LjEyaC0zMy4xVjU1LjVoLTIuOVYzMC40M3EtLjAwMS0yLjU5MS4zNzQtNC43NjFsLjAwNi0uMDMzcS40NjQtMi4yMjcgMS4yMS00LjI3OGwuMDAzLS4wMS4wMDUtLjAxMSA1Ljc2LTE0Ljc2di0uMDAzYy42ODQtMS43NCAxLjQ3My0zLjIzIDIuMzc3LTQuNDU3QzU5LjgyMi42MjIgNjEuNjM1IDAgNjMuODQ1IDB6bS04LjgyIDIuOWMtMS42MDYgMC0yLjQ4LjQ3My0yLjk0NyAxLjE3NGwtLjAwOC4wMTItLjAwOC4wMWMtLjY2NC45NDEtMS4yOSAyLjEyOS0xLjg2OCAzLjU3NmwtLjAwMS0uMDAxLTUuNzQzIDE0LjcyLS4xNS40MzhhMzMgMzMgMCAwIDAtLjg5MiAzLjI5M3EtLjM0MSAxLjk2NC0uMzQyIDQuMzA4djQuNzloMzMuMXYtNC43OXEtLjAwMi0yLjMzOC0uNDI3LTQuMjg3bC0uMDA1LS4wMi0uMDA0LS4wMjFhMjMuMyAyMy4zIDAgMCAwLS45MzgtMy42OEw3Ny40MTMgNy43OGMtLjY0MS0xLjUxNS0xLjI5OS0yLjczOC0xLjk2Ni0zLjY4M2wtLjAwOC0uMDExLS4wMDYtLjAxMmMtLjQ4MS0uNzItMS4zMTMtMS4xNzQtMi43NjktMS4xNzR6IiBjbGlwLXJ1bGU9ImV2ZW5vZGQiLz48L3N2Zz4="><span class="steps" id="stepTxt">Recorder</span></div>
+
+  <div id="loading"><p>Loading...</p></div>
+  <div id="denied" class="hide"><h1>This link isn’t quite right</h1><p>Please open this page from the link in the form.</p></div>
+  <div id="nosupport" class="hide"><h1>This browser can’t record here</h1><p>No problem at all. Please go back to the form and choose <b>“I’ll upload voice memos instead.”</b> A voice memo app on your phone works great.</p></div>
+
+  <div id="main" class="hide">
+    <h1>Read three names out loud</h1>
+    <p class="lead">Please read each name the way you’d <b>naturally</b> say it. There’s no wrong way, and your first, natural reading is exactly what we need.</p>
+    <div class="note">For each name, tap <b>Record</b>, say the name once on its own, then once in the sentence shown, and tap <b>Stop</b>. You can listen back and re-record as often as you like. Your browser will ask for the microphone the first time. Recordings are kept private for the EarlGrid team.</div>
+    <div class="who" id="who"><span class="lab">I’m</span></div>
+    <div id="list"></div>
+    <div class="send">
+      <button id="send" class="btn primary" disabled>Send my recordings</button>
+      <div id="msg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="done" class="hide">
+    <div class="big-ok">✓</div>
+    <h1>Thank you! Your recordings are saved.</h1>
+    <p>Here’s your recording code. Copy it, then paste it into the form.</p>
+    <div class="code" id="code"></div><br>
+    <button id="copy" class="btn primary">Copy code</button>
+    <ol class="next"><li>Go back to the form tab.</li><li>Paste the code into the box.</li><li>You can close this tab.</li></ol>
+  </div>
+</div>
+<script>
+  var API = 'https://script.google.com/macros/s/AKfycbztvyCW2g1c1QYlTq0j3gpAf9z051eAu09kA4S7s9h7_UZS879IlblFFooIeakhUsMM/exec';
+  var q = new URLSearchParams(location.search);
+  var K = q.get('k') || '';
+  var REVIEWER = (q.get('r') || '').toLowerCase();
+  var MAX_MS = 15000, NAMES = [], SENT = '', clips = [], recorder = null, stream = null, activeIdx = -1, timer = null, tick = null, startedAt = 0, actx = null, raf = null, sentOk = false;
+  function $(id) { return document.getElementById(id); }
+  function show(id) { ['loading','denied','nosupport','main','done'].forEach(function (x) { $(x).classList.toggle('hide', x !== id); }); }
+  var mime = (function () {
+    if (!window.MediaRecorder) return '';
+    var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg;codecs=opus'];
+    for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i];
+    return '';
+  })();
+  function fmt(ms) { var s = Math.floor(ms / 1000); return '0:' + (s < 10 ? '0' : '') + s; }
+  function buildWho(list) {
+    var w = $('who');
+    list.forEach(function (n) {
+      var b = document.createElement('button'); b.className = 'pill'; b.textContent = n; b.dataset.v = n.toLowerCase();
+      b.onclick = function () { REVIEWER = b.dataset.v; paintWho(); refresh(); };
+      w.appendChild(b);
+    });
+    paintWho();
+  }
+  function paintWho() { [].forEach.call(document.querySelectorAll('.pill'), function (b) { b.classList.toggle('on', b.dataset.v === REVIEWER); }); }
+  function build() {
+    clips = new Array(NAMES.length).fill(null);
+    var list = $('list');
+    NAMES.forEach(function (n, i) {
+      var c = document.createElement('div'); c.className = 'card'; c.id = 'card' + i;
+      c.innerHTML = '<div class="chead"><span class="cnum">NAME ' + (i + 1) + ' OF ' + NAMES.length + '</span><span class="badge"></span></div>' +
+        '<div class="nm"></div><p class="say">Say it on its own, then in this sentence:</p><p class="sent"></p>' +
+        '<div class="ctrls"><button class="btn rec"><span class="dot"></span>Record</button><button class="btn play" disabled>Play</button>' +
+        '<div class="meter"><i></i></div><span class="time"></span></div>';
+      c.querySelector('.nm').textContent = n;
+      c.querySelector('.sent').textContent = '“' + SENT.replace('{name}', n) + '”';
+      c.querySelector('.rec').onclick = function () { toggle(i); };
+      c.querySelector('.play').onclick = function () { play(i); };
+      list.appendChild(c);
+    });
+    refresh();
+  }
+  function setMsg(t, err) { var m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
+  function nextIdx() { for (var i = 0; i < NAMES.length; i++) if (!clips[i]) return i; return -1; }
+  function refresh() {
+    var cur = activeIdx !== -1 ? activeIdx : nextIdx();
+    for (var i = 0; i < NAMES.length; i++) {
+      var c = $('card' + i), rec = c.querySelector('.rec'), on = (i === activeIdx);
+      c.classList.toggle('cur', i === cur); c.classList.toggle('done', !!clips[i] && !on);
+      rec.className = 'btn rec' + (on ? ' recording' : (i === cur && !clips[i] ? ' primary' : ''));
+      rec.innerHTML = '<span class="dot"></span>' + (on ? 'Stop' : (clips[i] ? 'Re-record' : 'Record'));
+      rec.disabled = (activeIdx !== -1 && !on);
+      c.querySelector('.play').disabled = !clips[i] || activeIdx !== -1;
+      c.querySelector('.badge').textContent = clips[i] && !on ? '✓ Recorded' : '';
+      c.querySelector('.meter').style.display = on ? 'block' : 'none';
+      if (!on) c.querySelector('.time').textContent = clips[i] ? fmt(clips[i].ms) : '';
+    }
+    var n = clips.filter(Boolean).length, all = n === NAMES.length;
+    $('send').disabled = !all || activeIdx !== -1 || !REVIEWER;
+    $('send').parentNode.classList.toggle('ready', all && !!REVIEWER && activeIdx === -1);
+    $('stepTxt').textContent = n + ' of ' + NAMES.length + ' recorded';
+    if (activeIdx === -1) {
+      if (!REVIEWER) setMsg('Please tap your name above.');
+      else setMsg(all ? 'All set. Tap Send to save your recordings.' : n + ' of ' + NAMES.length + ' recorded.');
+    }
+  }
+  var player = document.createElement('audio'); player.setAttribute('playsinline', ''); player.preload = 'auto'; document.body.appendChild(player);
+  function releaseStream() { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (raf) cancelAnimationFrame(raf); raf = null; }
+  function meter(i) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      var src = actx.createMediaStreamSource(stream), an = actx.createAnalyser(); an.fftSize = 512; src.connect(an);
+      var buf = new Uint8Array(an.fftSize), bar = $('card' + i).querySelector('.meter i');
+      (function loop() { an.getByteTimeDomainData(buf); var peak = 0; for (var j = 0; j < buf.length; j++) peak = Math.max(peak, Math.abs(buf[j] - 128)); bar.style.width = Math.min(100, peak * 1.6) + '%'; raf = requestAnimationFrame(loop); })();
+    } catch (e) {}
+  }
+  async function toggle(i) {
+    if (activeIdx === i) { stopRec(); return; }
+    if (!REVIEWER) { setMsg('Please tap your name above first.', true); return; }
+    player.pause();
+    try { releaseStream(); stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { setMsg('We couldn’t reach your microphone. Please allow microphone access for this page (in the address bar or browser settings) and tap Record again.', true); return; }
+    var chunks = [], rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    recorder = rec;
+    rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    rec.onstop = function () {
+      clearInterval(tick); releaseStream();
+      var ms = Date.now() - startedAt, type = rec.mimeType || mime || 'audio/webm', blob = new Blob(chunks, { type: type });
+      if (clips[i] && clips[i].url) URL.revokeObjectURL(clips[i].url);
+      activeIdx = -1;
+      if (!blob.size || ms < 600) { clips[i] = null; refresh(); setMsg('That one was too short or didn’t come through. Please record it again.', true); return; }
+      clips[i] = { blob: blob, type: type, url: URL.createObjectURL(blob), ms: ms };
+      refresh();
+      var nx = nextIdx(); if (nx !== -1) $('card' + nx).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else $('send').scrollIntoView({ behavior: 'smooth', block: 'end' });
+    };
+    activeIdx = i; startedAt = Date.now(); refresh(); meter(i);
+    var t = $('card' + i).querySelector('.time');
+    tick = setInterval(function () { t.textContent = fmt(Date.now() - startedAt) + ' / ' + fmt(MAX_MS); }, 200);
+    setMsg('Recording... tap Stop when you’re done.');
+    rec.start(250);
+    timer = setTimeout(stopRec, MAX_MS);
+  }
+  function stopRec() { clearTimeout(timer); if (recorder && recorder.state !== 'inactive') recorder.stop(); }
+  function play(i) {
+    if (!clips[i]) return;
+    player.pause(); player.src = clips[i].url; player.load();
+    var p = player.play(); if (p && p.catch) p.catch(function () { setMsg('Playback didn’t start. Please tap Play again.', true); });
+  }
+  function toB64(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1]); }; r.onerror = rej; r.readAsDataURL(blob); }); }
+  function copyCode(btn) {
+    var code = $('code').textContent;
+    function ok() { if (btn) { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy code'; }, 1600); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, function () {});
+    else { var r = document.createRange(); r.selectNode($('code')); getSelection().removeAllRanges(); getSelection().addRange(r); try { document.execCommand('copy'); ok(); } catch (e) {} }
+  }
+  $('send').onclick = async function () {
+    var btn = this; btn.disabled = true; btn.textContent = 'Sending...'; setMsg('Please keep this tab open for a moment.');
+    try {
+      var items = [];
+      for (var i = 0; i < NAMES.length; i++) items.push({ name: NAMES[i], mime: clips[i].type, b64: await toB64(clips[i].blob) });
+      var res = await fetch(API, { method: 'POST', body: JSON.stringify({ k: K, reviewer: REVIEWER, items: items }) });
+      var data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'failed');
+      sentOk = true; releaseStream();
+      $('code').textContent = data.code; show('done'); window.scrollTo(0, 0); $('stepTxt').textContent = 'Done';
+      copyCode(null);
+    } catch (e) { btn.disabled = false; btn.textContent = 'Send my recordings'; setMsg('Sending didn’t work. Please check your connection and tap Send again.', true); }
+  };
+  $('copy').onclick = function () { copyCode(this); };
+  window.addEventListener('beforeunload', function (e) { if (!sentOk && clips.some(Boolean)) { e.preventDefault(); e.returnValue = ''; } });
+  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show('nosupport'); }
+  else fetch(API + '?k=' + encodeURIComponent(K)).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.ok || !Array.isArray(d.names)) { show('denied'); return; }
+    NAMES = d.names; SENT = d.sentence || '{name}';
+    var who = (d.reviewers || []).slice(); if (REVIEWER === 'test') who.push('Test');
+    buildWho(who); build(); show('main');
+  }).catch(function () { show('denied'); });
+</script>
+</body>
+</html>
