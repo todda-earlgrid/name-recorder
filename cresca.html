@@ -20,7 +20,9 @@
   .lead { font-size:17px; color:#555; }
   .note { background:var(--soft); border-radius:12px; padding:14px 16px; font-size:14.5px; margin:18px 0 22px; }
   .who { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0 24px; }
-  .who .lab { font-weight:600; color:#555; margin-right:4px; }
+  .who .lab { font-weight:600; color:#555; margin-right:4px; display:block; width:100%; }
+  #nameIn { font:inherit; font-size:17px; color:#333; border:1.5px solid #bdbdbd; border-radius:10px; padding:10px 14px; width:100%; max-width:340px; outline:none; }
+  #nameIn:focus { border-color:#111; }
   .pill { border:1.5px solid #bdbdbd; background:#fff; color:#555; border-radius:999px; padding:8px 18px; font:inherit; font-weight:600; cursor:pointer; min-height:42px; }
   .pill.on { background:var(--ink); color:#fff; border-color:var(--ink); }
   .card { border:1.5px solid var(--line); border-radius:16px; padding:18px 18px 16px; margin:0 0 14px; transition:border-color .2s, box-shadow .2s; }
@@ -67,7 +69,7 @@
     <h1>Read three names out loud</h1>
     <p class="lead">Please read each name the way you’d <b>naturally</b> say it. There’s no wrong way, and your first, natural reading is exactly what we need.</p>
     <div class="note">For each name, tap <b>Record</b>, say the name once on its own, then once in the sentence shown, and tap <b>Stop</b>. You can listen back and re-record as often as you like. Your browser will ask for the microphone the first time. Recordings are kept private for the EarlGrid team.</div>
-    <div class="who" id="who"><span class="lab">I’m</span></div>
+    <div class="who"><label class="lab" for="nameIn">Your first name</label><input id="nameIn" type="text" autocomplete="given-name" placeholder="So we know whose voice this is" maxlength="30"></div>
     <div id="list"></div>
     <div class="send">
       <button id="send" class="btn primary" disabled>Send my recordings</button>
@@ -88,7 +90,7 @@
   var API = 'https://script.google.com/macros/s/AKfycbztvyCW2g1c1QYlTq0j3gpAf9z051eAu09kA4S7s9h7_UZS879IlblFFooIeakhUsMM/exec';
   var q = new URLSearchParams(location.search);
   var K = q.get('k') || '';
-  var REVIEWER = (q.get('r') || '').toLowerCase();
+  var REVIEWER = (q.get('n') || '').trim(); try { if (!REVIEWER) REVIEWER = localStorage.getItem('egRecName') || ''; } catch (e) {}
   var MAX_MS = 15000, NAMES = [], SENT = '', clips = [], recorder = null, stream = null, activeIdx = -1, timer = null, tick = null, startedAt = 0, actx = null, raf = null, sentOk = false;
   function $(id) { return document.getElementById(id); }
   function show(id) { ['loading','denied','nosupport','main','done'].forEach(function (x) { $(x).classList.toggle('hide', x !== id); }); }
@@ -99,16 +101,10 @@
     return '';
   })();
   function fmt(ms) { var s = Math.floor(ms / 1000); return '0:' + (s < 10 ? '0' : '') + s; }
-  function buildWho(list) {
-    var w = $('who');
-    list.forEach(function (n) {
-      var b = document.createElement('button'); b.className = 'pill'; b.textContent = n; b.dataset.v = n.toLowerCase();
-      b.onclick = function () { REVIEWER = b.dataset.v; paintWho(); refresh(); };
-      w.appendChild(b);
-    });
-    paintWho();
+  function bindName() {
+    var inp = $('nameIn'); inp.value = REVIEWER;
+    inp.oninput = function () { REVIEWER = inp.value.trim(); try { localStorage.setItem('egRecName', REVIEWER); } catch (e) {} if (activeIdx === -1) refresh(); };
   }
-  function paintWho() { [].forEach.call(document.querySelectorAll('.pill'), function (b) { b.classList.toggle('on', b.dataset.v === REVIEWER); }); }
   function build() {
     clips = new Array(NAMES.length).fill(null);
     var list = $('list');
@@ -146,7 +142,7 @@
     $('send').parentNode.classList.toggle('ready', all && !!REVIEWER && activeIdx === -1);
     $('stepTxt').textContent = n + ' of ' + NAMES.length + ' recorded';
     if (activeIdx === -1) {
-      if (!REVIEWER) setMsg('Please tap your name above.');
+      if (!REVIEWER) setMsg('Please type your first name above.');
       else setMsg(all ? 'All set. Tap Send to save your recordings.' : n + ' of ' + NAMES.length + ' recorded.');
     }
   }
@@ -163,7 +159,7 @@
   }
   async function toggle(i) {
     if (activeIdx === i) { stopRec(); return; }
-    if (!REVIEWER) { setMsg('Please tap your name above first.', true); return; }
+    if (!REVIEWER) { setMsg('Please type your first name above first.', true); $('nameIn').focus(); return; }
     player.pause();
     try { releaseStream(); stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
     catch (e) { setMsg('We couldn’t reach your microphone. Please allow microphone access for this page (in the address bar or browser settings) and tap Record again.', true); return; }
@@ -220,8 +216,7 @@
   else fetch(API + '?k=' + encodeURIComponent(K)).then(function (r) { return r.json(); }).then(function (d) {
     if (!d.ok || !Array.isArray(d.names)) { show('denied'); return; }
     NAMES = d.names; SENT = d.sentence || '{name}';
-    var who = (d.reviewers || []).slice(); if (REVIEWER === 'test') who.push('Test');
-    buildWho(who); build(); show('main');
+    bindName(); build(); show('main');
   }).catch(function () { show('denied'); });
 </script>
 </body>
