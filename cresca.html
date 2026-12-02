@@ -215,7 +215,7 @@
   if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { show('nosupport'); }
   else fetch(API + '?k=' + encodeURIComponent(K)).then(function (r) { return r.json(); }).then(function (d) {
     if (!d.ok || !Array.isArray(d.names)) { show('denied'); return; }
-    NAMES = d.names; SENT = d.sentence || '{name}';
+    NAMES = d.names.slice(); for (var si = NAMES.length - 1; si > 0; si--) { var sj = Math.floor(Math.random() * (si + 1)); var tmpN = NAMES[si]; NAMES[si] = NAMES[sj]; NAMES[sj] = tmpN; } SENT = d.sentence || '{name}';
     bindName(); build(); show('main');
   }).catch(function () { show('denied'); });
 </script>
